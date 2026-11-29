@@ -98,10 +98,16 @@ local function execute()
         cfgCmds[cfgKey] = table.join(cfgCmds[cfgKey], m.getProjectCommands(prj, cfg))
       end
     end
+	local mode = _OPTIONS["compile-commands-form"]
     for cfgKey,cmds in pairs(cfgCmds) do
       local outfile = string.format('compile_commands/%s.json', cfgKey)
       p.generate(wks, outfile, function(wks)
-        p.w('[')
+		if mode == "object"
+		then
+			p.w('{')
+		else
+        	p.w('[')
+		end
         for i = 1, #cmds do
           local item = cmds[i]
           local command = string.format([[
@@ -116,13 +122,32 @@ local function execute()
           if i > 1 then
             p.w(',')
           end
+		  if mode == "object"
+		  then
+			p.w(string.format('"%s": ', item.file))
+			end
           p.w(command)
         end
-        p.w(']')
+		if mode == "object"
+		then
+			p.w('}')
+		else
+        	p.w(']')
+		end
       end)
     end
   end
 end
+
+newoption {
+	trigger = "compile-commands-form",
+	description = "Define compile commands file container form",
+	default = "array",
+	allowed = {
+		{"array", "Array"},
+		{"object", "An object with property names being file names and property values being other compilation informations." }
+	}
+}
 
 newaction {
   trigger = 'export-compile-commands',
